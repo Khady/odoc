@@ -829,6 +829,25 @@ module Path = struct
   let strip_hash s =
     if s.[0]='#' then String.sub s 1 (String.length s - 1) else s
 
+  (* The type checker can remove a module from a signature but keep type paths
+     into it, for example into a module that an [open struct] binds. No
+     identifier exists for such a module. *)
+  let rec is_bound_module env = function
+    | Path.Pident id -> (
+        ident_is_global_or_predef id
+        || match find_module env id with
+           | _ -> true
+           | exception Not_found -> false)
+    | Path.Pdot (p, _) -> is_bound_module env p
+    | Path.Papply (p, arg) -> is_bound_module env p && is_bound_module env arg
+#if OCAML_VERSION >= (5,1,0)
+    | Path.Pextra_ty (p, _) -> is_bound_module env p
+#endif
+
+  let is_bound_type env = function
+    | Path.Pdot (p, _) -> is_bound_module env p
+    | _ -> true
+
   let rec read_module : t -> Path.t -> Paths.Path.Module.t = fun env -> function
     | Path.Pident id -> read_module_ident env id
     | Path.Pdot(p, s) -> `Dot(read_module env p, ModuleName.make_std s)
@@ -859,8 +878,13 @@ module Path = struct
     let rec read_type env = function
 #endif
     | Path.Pident id -> read_type_ident env id
-    | Path.Pdot(p, s) ->
-        `DotT(read_module env p, TypeName.make_std (strip_hash s))
+    | Path.Pdot(p, s) as path ->
+        if is_bound_module env p then
+          `DotT(read_module env p, TypeName.make_std (strip_hash s))
+        else
+          (* Like [read_type_ident] for an unknown type. The hidden name
+             prints as the path and odoc does not look it up. *)
+          `Resolved (`CoreType (TypeName.hidden_of_string (Path.name path)))
     | Path.Papply(_, _)-> assert false
 #if defined OXCAML
     | Path.Pextra_ty (p, Punboxed_ty) ->

@@ -58,6 +58,9 @@
 - Fix OxCaml unboxed records in cmi (@art-w, #1523)
 - Fix a multitude of small, file reading/writing related issues on Windows
   (@Leonidas-from-XIV, #1509)
+- Fix an assertion failure in `odoc compile` on a signature that keeps a type
+  path into a module that it does not contain, for example a module that an
+  `open struct` binds (@Khady, #1545)
 
 # 3.2.1
 

@@ -45,6 +45,13 @@ module Path : sig
   val read_module_type : t -> Path.t -> Paths.Path.ModuleType.t
 
   val read_type : t -> Path.t -> Paths.Path.Type.t
+  (** A path into a module that the environment does not bind reads as a core
+      type with a hidden name. odoc prints the path and does not link it. *)
+
+  val is_bound_type : t -> Path.t -> bool
+  (** [false] when the path is into a module that the environment does not
+      bind. The type checker can keep such a path in a signature, for example
+      into a module that an [open struct] binds. *)
 
   val read_class_type : t -> Path.t -> Paths.Path.ClassType.t
 

@@ -982,7 +982,8 @@ and read_row env _px row =
       sorted_fields in
   let all_present = List.length present = List.length sorted_fields in
   match Compat.get_row_name row with
-  | Some(p, params) when namable_row row ->
+  | Some(p, params)
+    when namable_row row && Env.Path.is_bound_type env.ident_env p ->
       let p = Env.Path.read_type env.ident_env p in
       let params = List.map (read_type_expr env) params in
       if Compat.row_closed row && all_present then
